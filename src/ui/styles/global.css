@@ -1,0 +1,91 @@
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-active);
+    font-size: 14px;
+    line-height: 1.65;
+    min-height: 100dvh;
+}
+
+pre,
+code {
+    font-family: var(--font-mono);
+}
+
+button,
+input,
+textarea,
+select {
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+    border-radius: 0;
+}
+
+button {
+    background-color: var(--bg-subtle);
+    border: 1px solid var(--border);
+    padding: 5px 12px;
+    cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+    background-color: var(--bg-hover);
+}
+
+button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+input[type="text"],
+input[type="number"],
+input[type="password"],
+textarea,
+select {
+    background-color: var(--bg-input);
+    border: 1px solid var(--border);
+    padding: 6px 10px;
+}
+
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+hr {
+    border: none;
+    border-top: 1px solid var(--border-subtle);
+    margin: 12px 0;
+}
+
+.bare-btn-primary {
+    background-color: var(--bg-active);
+    color: var(--fg-inverted);
+    border-color: var(--bg-active);
+    font-weight: 600;
+}
+
+.bare-btn-primary:hover:not(:disabled) {
+    opacity: 0.88;
+    background-color: var(--bg-active);
+}
+
+.bare-btn-danger {
+    border-color: var(--danger);
+    color: var(--danger);
+    background-color: transparent;
+}
+
+.bare-btn-danger:hover:not(:disabled) {
+    background-color: var(--danger-subtle);
+}

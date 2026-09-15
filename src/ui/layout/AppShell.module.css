@@ -1,0 +1,74 @@
+.shell {
+    display: grid;
+    grid-template-areas:
+		"left header right"
+		"left main right"
+		"left footer right";
+    grid-template-columns: minmax(16px, 1fr) minmax(300px, 960px) minmax(16px, 1fr);
+    grid-template-rows: auto 1fr auto;
+    min-height: 100dvh;
+    column-gap: 16px;
+}
+
+.header {
+    grid-area: header;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    padding: 12px 0;
+    background-color: var(--bg);
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.navBtn {
+    padding: 6px 14px;
+    font-weight: 500;
+}
+
+.navBtnActive {
+    background-color: var(--bg-active);
+    color: var(--fg-inverted);
+    border-color: var(--bg-active);
+    font-weight: 700;
+}
+
+.navBtnActive:hover:not(:disabled) {
+    background-color: var(--bg-active);
+    opacity: 0.9;
+}
+
+.rightControls {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.utilBtn {
+    padding: 6px 10px;
+    font-size: 12px;
+}
+
+.main {
+    grid-area: main;
+    padding: 14px 0 20px;
+    min-width: 0;
+}
+
+.footer {
+    grid-area: footer;
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    background-color: var(--bg);
+    padding: 10px 0 14px;
+    border-top: 1px solid var(--border-subtle);
+}

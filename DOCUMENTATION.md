@@ -1,286 +1,382 @@
-# Project Documentation
+# Sloppy Pub v3 — Architecture & Product Specification
 
-Name: Sloppy Pub
+Sloppy Pub v3 is a local-first, self-improving roleplay engine for interactive narrative with OpenAI-compatible Large
+Language Models (LLMs) such as `llama.cpp`. It targets consumer hardware constraints (24GB VRAM, 65K context window)
+where KV-cache retention, low prefill latency, and cognitive offloading determine playability.
 
-LLM Roleplay Project inspired by Silly Tavern.
+---
 
-## System Overview
+## 1. Design Philosophy & Five Interlocking Loops
 
-This application provides an interactive narrative engine for roleplay chat with Large Language Models.
-The architecture adapts container virtualization concepts to narrative generation, game mechanics, and state tracking.
-World templates declare narrative rules, parameters, initial states, and semantic blueprints.
-Frozen world templates instantiate isolated or synchronized chat sessions.
-Universe instances coordinate shared lore and states across multiple concurrent sessions.
-Local reactive state stores record narrative changes and rollback states across branching message trees.
-Chat instances parse streaming XML commands for low-latency state mutations and decision cards.
+Instead of static prompts, random dice rolls, or manual micromanagement, Sloppy Pub v3 operates five feedback loops that
+keep prose grounded, persistent, and unhurried:
 
-## Features and Mechanics
+1. **Two-Phase Turn Self-Critique:** After every Phase 1 Story Pass, a KV-shared Phase 2 Director Pass audits the
+   generated prose against character voices, epistemic witness rules, active Rule-Pack prohibitions, and the Cliché
+   Banlist, then writes corrective acting orders for the next turn.
+2. **Slow-Burn Story Pacing:** A dedicated Scene Arc and Emotional Inertia system makes narrative buildup, quiet
+   moments, and character discovery genuinely rewarding so the story breathes instead of collapsing straight into
+   premature payoffs.
+3. **Behavioral User Profiling (`UserDossier`):** The Director observes explicit feedback (`<input from="ooc">`, Ask the
+   Director, Green Room consensus, Author's Note) alongside implicit signals (`regenerate`, `editAndResend`, ignored
+   hooks, Continue cadence, and rush impulses) to adapt pacing and tone.
+4. **Cross-Session Entity Evolution (`EntitySoul`):** Memorable characters and Directors ascend into persistent global
+   Entities that carry acting preferences, cross-session memory ledgers, and evolving meta-relationships across
+   independent campaigns.
+5. **External Rule-Pack Constraints (`RulePack`):** Domain-specific physical or social rules load at runtime from
+   external `.toml` or `.pack` files. Pairwise numeric math resolves to one active narrative bracket per present pair in
+   Zone 3 and optional negative `logit_bias` token suppression.
 
-### World System
+Narrative uncertainty comes from character agency, Emotional Inertia, Director pacing, and state-gated choices
+(`gate="..."`) rather than dice rolls or skill checks.
 
-The world system manages environmental settings, narrative rules, and dynamic world states.
-Authors declare worlds using worldfile templates.
-Each worldfile defines metadata, compile-time arguments, runtime variables, narrative content, initial states, and semantic blueprints.
-Compile-time arguments bake fixed parameters into world descriptions at build time.
-Runtime variables inject configurable values when a user creates a new world session.
-Narrative content includes background stories, setting descriptions, guidelines, plot intros, and narrative incidents.
+---
 
-World instances represent active chat sessions created from world templates.
-Each instance maintains an isolated state store, a message tree, and session metadata.
-The reactive state store tracks arbitrary key-value pairs as a baseline.
-Semantic state blueprints build on this baseline to enforce structured progression rules.
-Every state mutation creates a state change event and saves a state snapshot.
+## 2. Slow-Burn & Story Enjoyment Architecture
 
-### Semantic State Architecture
+Standard LLM chat interfaces encourage rushing straight to climaxes because models comply in one turn and blank input
+boxes make writing small talk feel like chores. Sloppy Pub v3 counters both causes through soft narrative friction and
+rewarding buildup loops while never hard-locking player freedom.
 
-The semantic state architecture decouples raw numeric values from narrative directives sent to the model.
-Raw values track metrics, while mapped directives enforce explicit behavioral boundaries and permitted actions.
-The system implements three formal blueprint archetypes on top of the baseline key-value store.
-Authors declare these blueprints in world and character templates to create consistent game progression.
+### 2.1 Scene Arc & Pacing Modes
 
-Archetype A defines bounded gauges with non-overlapping numerical tiers.
-Gauges track continuous progression metrics such as affection, sanity, corruption, and energy.
-Each gauge specifies minimum limits, maximum limits, a default value, and a maximum delta per turn.
-The per-turn delta clamp prevents unearned or sudden attribute jumps.
-Each tier defines a display label, a behavioral directive for the model, and threshold transition events.
-Crossing a tier threshold executes registered on-enter and on-exit actions.
+Every active scene tracks a 6-stage dramatic rhythm:
 
-Archetype B defines finite state machines for discrete relational or world phases.
-Finite state machines track conditions such as relationship status, combat posture, and world seasons.
-Each machine defines an initial state and an explicit transition graph of permitted target states.
-Transition guards verify prerequisite conditions before allowing state changes.
-Prerequisites include required gauge thresholds, inventory items, or active flags.
-Active states inject specific behavioral directives and narrative constraints into the model context.
+`establish -> complicate -> deepen -> pivot -> payoff -> aftermath`
 
-Archetype C defines qualitative flags and item inventories.
-Flags track discrete boolean achievements, story milestones, and discovered secrets.
-Inventories record collected items and equipment identifiers.
-Gating conditions check active flags and items to enable or disable choices in the conversation.
-These conditions also unlock alternate narrative paths and trigger specialized world events.
+Sessions configure one of three pacing modes (changeable mid-session in the drawer or Settings):
 
-State mutation follows a strict validation pipeline.
-The system receives proposed state deltas from streaming XML commands or plugin scripts.
-The validation engine clamps numerical deltas to configured limits and verifies transition guards.
-The engine detects tier boundary crossings and updates active behavioral directives.
-Finally, the store updates state records, dispatches lifecycle events, and saves snapshot records.
+* `slow_burn` *(default)*: Targets 2 to 4 meaningful beats across `establish`, `complicate`, and `deepen` before priming
+  a `payoff`.
+* `steady`: Targets 1 to 2 buildup beats before escalating.
+* `brisk`: Minimal narrative delay for fast action sequences.
 
-### Universe System
+### 2.2 Mask Layers & Earned Escalation (Emotional Inertia)
 
-The universe system coordinates global lore and shared states across multiple world sessions.
-Universe templates define global rules, cosmological backgrounds, and initial universe states.
-The central universe coordinator manages active universe registrations, sequence numbers, and subscribers.
-Different world sessions can participate in the same universe simultaneously.
-The coordinator supports two distinct operational modes for world sessions.
+Each `CharacterInstance` starts guarded behind its Psychological Triad rather than immediately transparent:
 
-Isolated mode creates an independent snapshot of universe rules and states on session creation.
-State changes in isolated mode remain local to the session and never alter the parent universe.
-Synchronized mode connects the world session to a live universe channel.
-Universe-level state mutations broadcast to all connected synchronized world sessions in real time.
-Users can inspect and edit universe templates using structured forms or raw text editors.
+1. **Layer 1 (`mask`):** Public armor (`personaMask`). Formal, deflective, or rehearsed behavior.
+2. **Layer 2 (`cracks`):** Micro-tells, slips in cadence, and guarded honesty under pressure.
+3. **Layer 3 (`shadow`):** Private desires, contradictions, and unguarded reactions (`shadowTruth`).
+4. **Layer 4 (`wound`):** Deep vulnerability and formative lie (`coreWound`).
 
-### Character System
+Mask Layers advance as earned emotional resonance crosses layer thresholds through bounded turn deltas
+(`maxDeltaPerTurn`). When the player pushes directly for an intimate, confessional, or climactic payoff while a
+character remains at Layer 1 or Layer 2, Zone 3 injects an **Emotional Inertia** directive. The character deflects,
+tests intent, or encounters an in-world interruption rather than collapsing into instant compliance. Explicit
+`<input from="ooc">` notes and Direct Control overrides remain honored at all times.
 
-The character system manages personas and entities that interact within the narrative world.
-Authors configure character profiles using characterfile templates.
-Character templates define metadata, summary, physical characteristics, linguistic patterns, psychology, desires, skills, backgrounds, and example dialogues.
-Initial character states specify starting attributes, gauges, state machines, and inventory flags.
-The system supports two distinct character types during runtime sessions.
+### 2.3 Character Discovery Log
 
-Actor characters instantiate directly from persistent character templates.
-Non-player characters generate dynamically during conversations to satisfy immediate narrative requirements.
-Each character instance tracks active thoughts, emotional states, narrative goals, and personal states.
-Streaming XML commands mutate character attributes, update relationship gauges, and transition character states.
-Users can manage character templates through form controls or raw text editors.
+Characters carry unlockable discovery entries across four slots: `habit`, `tell`, `secret`, and `soft_spot`. Locked
+entries appear in the Cast drawer as `[ ??? ]` (or a subtle hint). When the player lingers in a scene, asks personal
+questions, or observes carefully, Phase 2 emits `<discovery who="id" slot="tell">...</discovery>` to unlock the entry
+permanently for that session and raise `payoffDepth`.
 
-### Lore System
+### 2.4 One-Click Pacing Actions
 
-The lore system injects contextual world knowledge on demand to preserve context tokens.
-Lore books group individual lore entries into organized collections.
-Each lore entry specifies an identifier, a title, content text, trigger keywords, and priority values.
-The system supports static activation mode and dynamic activation mode.
+To remove blank-page friction during quiet stretches, the barebone composer provides four lightweight app-originated
+triggers wrapped as `<input from="app" action="...">`:
 
-Static lore entries remain active continuously and inject into every session prompt assembly.
-Dynamic lore entries activate only when recent messages or context match declared keywords.
-The lore manager view provides filtering, entry inspection, and text editing tools.
+* **`Linger` (`action="linger"`):** Holds major plot advancement for one turn and zooms into sensory texture,
+  atmosphere, unspoken body language, and small talk in the active POI.
+* **`Observe` (`action="observe"`):** Surfaces subtle cracks between a character's `personaMask` and `shadowTruth`, or
+  reveals an overlooked detail or clue in the active POI.
+* **`Interlude` (`action="interlude"`):** Generates a brief third-person cutaway vignette showing an off-screen NPC's
+  thoughts or actions without leaking epistemic knowledge to the player character.
+* **`Continue` (`action="continue"`):** Advances NPC agency and scene momentum naturally within the current Scene Arc
+  stage without requiring filler player text.
 
-### Chat and Message Tree System
+### 2.5 Scene Hooks, Primed Payoffs & Aftermath Beats
 
-The chat system uses a non-linear directed message tree rather than a flat message list.
-Each message exists as an independent node linked by parent and child identifiers.
-Users can branch conversations at any point to explore alternate narrative paths.
-Sibling navigation allows users to switch between alternative model responses on the same turn.
-Users can edit existing messages or regenerate responses from parent nodes.
+* **Active Scene Hooks:** The Director maintains 1 to 3 spoiler-safe curiosities or simmering tensions visible in the
+  Scene drawer (for example, *"Elena keeps glancing at the locked ledger drawer"*), giving the present moment active
+  pull.
+* **Payoff Priming (`payoffDepth`):** Every `linger`, `observe`, unlocked discovery, and ripened Chekhov's gun increases
+  `payoffDepth`. When the scene enters `payoff`, Zone 3 supplies unlocked discoveries and fired setups so Phase 1 writes
+  a callback-rich climax rather than a generic beat.
+* **Aftermath Cooldown:** Following any `payoff`, the arc enters `aftermath`, guiding the next turn into quiet fallout,
+  shifted routines, and visible consequences before starting a new arc.
+* **Rush Impulse Counter-Steering:** `UserDossier` notes abrupt time-skips or repeated jump-ahead prompts. In
+  `slow_burn` mode, the Director responds with **Complication-as-Pleasure** (introducing an intriguing interruption,
+  atmospheric constraint, or character pushback) instead of lecturing the user.
 
-Each message node captures a snapshot of active world states at turn completion.
-When a user switches between tree branches, the system restores the exact state snapshot of the target node.
-Streaming communication uses Server-Sent Events from OpenAI-compatible endpoints.
-The interface tracks generation duration and token consumption metrics.
-A collapsible reasoning view displays model thinking text separately from the main response.
+---
 
-Chat instances use inline XML tags for function and command calling.
-The model embeds command tags alongside dialogue during generation.
-Supported commands include state update tags, event log tags, director tags, chapter tags, and choice tags.
+## 3. Clean 6-Layer Architecture & Invariants
 
-The streaming parser intercepts and extracts XML command tags in real time.
-The interface strips command tags from the message bubble to display clean narrative prose.
-Extracted state tags apply mutations to the reactive state store without follow-up requests.
-Choice tags parse into interactive decision cards with requirement metadata for rapid player input.
+The codebase organizes into six strict acyclic layers under `src/`. A file in any layer may import only from earlier
+layers or within its own layer, verified continuously by `src/boundaries.test.ts`:
 
-### World Info Drawer and Inspection
+`core` -> `storage` -> `domain` -> `llm` -> `engine` -> `ui`
 
-The chat workspace provides a slide-over world info drawer for active session inspection.
-Users can open the drawer through the chat header button or the input action bar.
-The drawer serves as the primary visual display for active session states.
-The drawer organizes information into independent collapsible sections.
-Collapsible sections include world metadata, full world prompt, universe background, and character profiles.
-The drawer displays active lore entries resolved from attached lorebooks and the latest turn context.
+### 3.1 Layer Responsibilities
 
-The event logs section displays chronological session events with event type badges and timestamps.
-The chapters section lists persistent story summaries and associated event counts.
-The live state section displays real-time state tables with text filtering.
-This section inspects baseline key-value variables, active gauge meters, tier labels, and state machine values.
-Future interface additions can render extra HUD views, while the drawer provides the immediate complete view.
+* **`src/core/`**: Pure primitives with zero domain or browser coupling (`Result`, `Issue`, IDs, clock helpers,
+  injectable seeded PRNG, RFC 6902 JSON patch and keyframe helpers, `smol-toml` and `jszip` codecs with import collision
+  policies).
+* **`src/storage/`**: Async `KvStore` interface backed by IndexedDB in browsers and an in-memory adapter in tests, plus
+  typed `Repo<T>` and `sp:v3:` key namespaces.
+* **`src/domain/`**: Pure, side-effect-free narrative systems:
+    * `state.ts`: KV states, Range states (clamping, momentum decay, Band-Crossing alerts), Directed Relation edges,
+      Relative State math (`ratio`, `delta`, `threshold`, `set|add|sub|mul|div`), and `<choice gate="...">` evaluation.
+    * `rulepack.ts`: External `.toml`/`.pack` Rule-Pack schema, active scene pair resolver, Bracket-Crossing alerts, and
+      dynamic `banned_tokens` extraction.
+    * `world.ts`: `WorldTemplate`, Gregorian and custom calendars (`advanceWorldTime`, `partOfDay`), Points of Interest
+      (POI) spatial graph, and off-screen world ticks.
+    * `lore.ts`: Deterministic `LoreBook` activation (keywords, `/regex/`, `always`, `sticky`, `cooldown`, `requirePoi`,
+      `requirePresent`, `maxLoreTokens`, and `LoreReason` diagnostics).
+    * `cast.ts`: `CharacterTemplate` (Psychological Triad, Idiolect Matrix, mood-keyed `exampleDialogues`),
+      `CharacterInstance` vessels, Mask Layer progression, Discovery Log, and `PlayerSetup`.
+    * `entity.ts`: Global `EntitySoul` (actor and director personas, acting preferences, cross-session memory ledger,
+      meta-relationships) and `UserDossier` behavioral profile.
+    * `pacing.ts`: Scene Arc state machine, Emotional Inertia guard, Scene Hooks, Payoff Priming, and Rush Impulse
+      tracking.
+    * `director.ts`: Director state (thoughts, long/short goals, Chekhov's guns lifecycle, Approach Cards, Cliché
+      Banlist, Stage Instructions, Guidance vs. Direct Control modes, spoiler redaction).
+    * `session.ts`: Asset baking and sync policies (`locked | live | promote_on_end`), `quickLoad`, branching message
+      tree, 16-turn keyframes and patches, state-gated choices, events with epistemic witnesses and rumors, Chapter
+      Archive, Author's Note, and Markdown export.
+    * `xml.ts`: Lenient streaming XML tokenizer, Phase 1 Story parser, Phase 2 Director/State parser, live streaming
+      reflow filter, and visual-novel block splitter.
+    * `reducer.ts`: Pure deterministic `applyTurn()` reducer producing updated runtime state, RFC 6902 patch, and
+      per-turn consequence chips.
+    * `samples.ts`: Built-in starter World, Triad Characters, LoreBook, Director Entity, and optional example Rule-Pack.
+* **`src/llm/`**: Hierarchical scoped LLM settings (default `http://localhost:9931`, `model: "any"`), OpenAI-compatible
+  SSE streaming client (`reasoning_content`, tool calls, merged `logit_bias`), and the Three-Zone 65K KV-Cache Prompt
+  Assembler with 5 customizable profiles, macros, and Prompt Inspector diagnostics.
+* **`src/engine/`**: Stateful orchestrators: Two-Phase KV-Shared turn pipeline, `SessionController`, Entity Ascension
+  and Soul sync, Asset Wizard (tool-call diffs and TOML validation loop), and Feeling Lucky.
+* **`src/ui/`**: React 19 views and a single Zustand application store wired to IndexedDB repositories and active
+  controllers.
 
-### Session Management and Compaction
+### 3.2 Key Architectural Invariants
 
-Session management tracks the lifecycle of active roleplay instances.
-Session events record chronological narrative milestones, character actions, and system updates.
-Models and users record events through inline event tags or interface controls.
-Chapter checkpoints summarize recent events and dialogue turns into persistent story summaries.
-Models record chapter checkpoints through inline chapter tags or compaction controls.
-Chapters preserve long-term continuity without overloading context windows.
+1. **Pure Deterministic Reducer:** `applyTurn()` accepts pre-drawn Approach Cards and seeded RNG inputs so replaying any
+   branch reproduces identical runtime state.
+2. **Keyframes & RFC 6902 Patches:** Message tree nodes store compact RFC 6902 patches against their parent runtime
+   state. Full keyframe snapshots save every 16 turns along a branch and at every compacted Chapter root.
+3. **Stop, Partial Resume & Continue Semantics:**
+    * `stop()` mid-stream commits non-empty streamed text as a `partial: true` assistant node using lenient tag
+      recovery. Empty partials and network errors commit zero nodes.
+    * `resumePartial(nodeId)` pre-fills the interrupted text, streams the remainder, re-parses the full text, re-reduces
+      from the parent runtime, and clears `partial: true`.
+    * `advanceTurn(action)` appends an `<input from="app" action="continue|linger|observe|interlude">` node at any
+      completed leaf and runs the full Two-Phase pipeline.
+4. **Steering Rebase:** Editing Director state, Pacing mode, or Author's Note updates future turns at the cursor without
+   altering runtime history on sibling branches.
 
-Session compaction creates a permanent chapter summary and clears the active message tree.
-Compacted chapters inject into system prompts to maintain continuity across long-running campaigns.
-The instance manager view displays active sessions, creation dates, and current state metrics.
-Users can switch active sessions, inspect state tables, or delete unused instances.
+---
 
-### Director AI Agent
+## 4. World, State, Relative Math, Rule-Packs & Lore
 
-The director system acts as an autonomous steering agent for the active session.
-The director monitors narrative pacing, world rule compliance, and dramatic tension.
-The agent maintains hidden internal thoughts, strategic plans, and steering instructions.
-These internal thoughts and plans remain hidden from user-facing conversation turns.
+### 4.1 State Primitives & Relative Calculations
 
-The director records thoughts and updates plans through inline XML director tags during generation.
-When enabled, the prompt pipeline injects director guideline instructions into the prompt sequence.
-The director steers the conversation without breaking character immersion.
+Dynamic conditions span World, POI, Character, and Player scopes:
 
-### AI Assistant and Creation Wizard
+* **Key-Value (`KvStateDef`):** Named string or enum values (for example, `weather = "rain"`).
+* **Range (`RangeStateDef`):** Bounded numbers (`min`, `max`, `initial`, `maxDeltaPerTurn`, `restingValue`, `decayRate`)
+  partitioned into sorted `RangeBand` intervals. Time advances drift temporary states toward `restingValue`. Crossing a
+  band fires a Band-Crossing Event in Zone 3.
+* **Directed Relationship Dossiers (`RelationEdge`):** Asymmetric dossiers (`sourceId -> targetId`) tracking signed
+  numeric metrics (`trust`, `affection`, `respect`, `fear`, `tension`), `role`, `impression`, `behavioralStance`,
+  `learnedTraits`, and timestamped `thoughts`. Present cast and NPCs act toward the player and one another directly from
+  these dossiers, including spawned session NPCs (`isNpc: true`) that can also be exported to the global Character
+  library (`npcToCharacterTemplate`) without modifying the active session.
+* **Relative State Math:** Evaluates `ratio` (`source[a] / target[b]`, guarded against zero divisors), `delta`
+  (`source[a] - target[b]`), and scalar `threshold` rules across present scene pairs (`presentChars`, `player`,
+  `activePoi`, `world`). Absent characters are excluded. `<state>` and `<relation>` mutations support `set`, `add`,
+  `sub`, `mul`, and `div` under clamping bounds.
 
-The application provides a slide-over assistant panel across all template and settings views.
-The assistant acts as an interactive co-author for worlds, universes, characters, lore, and settings.
-The assistant uses specialized tools to propose targeted line modifications to active editors.
-All assistant tools use standard function tool objects with explicit type fields.
-This tool structure ensures compatibility with client parsing engines across models.
-Supported line operations include line replacement, line insertion, and line deletion.
+### 4.2 External Rule-Pack Addon System
 
-The assistant panel computes structured diff hunks and displays unified diff cards with change counts.
-Users can inspect visual additions and deletions before applying or rejecting proposed modifications.
-Wizards invoke modification tools autonomously when users request creations or edits.
-The session stages proposed modifications and pauses requests for user approval.
-When the user applies or rejects changes, the session sends a follow-up completion request.
+Specialized physical or social constraints load from local `.toml` or `.pack` files stored in user IndexedDB space
+(`sp:v3:rulepack:<id>`):
 
-The assistant session coordinates message branches and staged diffs with reactive subscriptions.
-Session managers retain conversation history and avoid resetting state after completions finish.
-Form fields include Feeling Lucky toggles for automated preprocessing.
-When enabled, the model generates field values during instance creation before initial prompt assembly.
-The instance creation wizard automates runtime variable generation using model completions.
+* Each `RulePack` defines `id`, `name`, `version`, `enabled`, `target_pairs`
+  (`char_to_player | char_to_char | entity_to_poi | entity_to_world`), `formula`, and ordered `[min, max)` `brackets[]`.
+* Each bracket specifies `label`, `perspective_anchors`, `allowed_mechanics`, `strict_prohibitions`, and optional
+  `banned_tokens`.
+* **Zero Context Pollution:** Only the single bracket matching each active pair enters Zone 3. Inactive brackets never
+  enter the prompt. Crossing into a new bracket fires a Bracket-Crossing Alert.
+* **Sampler Suppression:** Active `banned_tokens` merge into Phase 1 `logit_bias` and append to the Director's active
+  prohibition audit list.
 
-### Prompt Pipeline and Configuration
+### 4.3 World Calendars, POI Spatial Graph & Scoped Lore
 
-The prompt pipeline controls the composition, order, and roles of messages sent to the model.
-The pipeline assembles system instructions, world prompts, character profiles, lore, events, and history.
-Users can reorder prompts to alter how the model prioritizes instructions.
-The system protects critical structural prompts while allowing custom ordering.
+* **World Time:** Decoupled from system time, supporting Gregorian or custom calendars (`advanceWorldTime`,
+  `setWorldTime`, and `partOfDay` cues from `dawn` through `midnight`).
+* **POI Graph:** Nodes track `id`, `name`, `description`, `atmosphere`, local states, `connectedPois` (with travel
+  durations), `presentItems`, and `residentNpcs`. Zone 3 renders the active POI in full plus 1-line summaries of
+  adjacent POIs. Large time advances trigger off-screen NPC movement and POI updates during Phase 2.
+* **Scoped Lore:** `LoreEntry` records support whole-word keywords, `/regex/`, `priority`, `always` (Zone 1), `sticky`,
+  `cooldown`, and `requirePoi` / `requirePresent` guards, packed into Zone 3 up to `maxLoreTokens` with `LoreReason`
+  diagnostics.
 
-Users can add custom prompt blocks with user-defined names and content.
-Eligible system and user prompts support configurable message roles including system, user, and assistant.
-A separate assistance prompt registry manages prompts for the co-author assistant panel.
-The settings view provides drag-and-drop reordering, role selection, and prompt toggles.
+---
 
-### Plugin Host Architecture
+## 5. Cast, Psychological Triad, Entity Souls & Green Room
 
-The application provides a reactive plugin host architecture for external scripts and story modules.
-The plugin host connects custom scripts to the central reactive store without causing component render desyncs.
-External modules register with the host to monitor session events and automate state changes.
-The host architecture operates through three primary subsystems.
+* **Character Template:** Combines `summary`, `physical`, `skills`, `background`, `greeting`, the **Psychological
+  Triad** (`personaMask`, `shadowTruth`, `coreWound`), the **Idiolect Matrix** (cadence, register, verbal tics, speaking
+  habits, forbidden phrases, mood-categorized `exampleDialogues`), initial states/relations, and unlockable discovery
+  definitions.
+* **Character Vessel (`CharacterInstance`):** Tracks live states, relations, runtime `overrides`, `maskLayer` (`1` to
+  `4`), `resonance`, unlocked `discoveries`, rolling `thoughts` (capped at 8, overflowing into `psychologicalShifts`),
+  `coreMemories`, `emotions`, and `goals`.
+* **Entity Souls (`EntitySoul`):** Global meta-actors (Actors and Directors) storing core archetype, acting preferences,
+  cross-session memory ledger, structured `userDossier`, and `relationships` toward other Entities. `ascendToEntity()`
+  extracts a Soul and its dossiers from session history; `bindEntityToVessel()` casts a Soul into a new world; Chapter
+  Compaction and session end sync updated memories and dossiers back to the Soul.
+* **The Green Room:** An out-of-character side-channel where the user, Director Entity, and cast Actor Entities talk as
+  tabletop collaborators to discuss character motivation, pacing, and upcoming beats, writing consensus back to Stage
+  Instructions and `UserDossier`.
 
-The state management subsystem allows plugins to query values, propose state deltas, and retrieve active tier directives.
-The event dispatcher subsystem allows plugins to publish and subscribe to lifecycle hooks.
-Lifecycle hooks run at initialization, turn start, turn end, state changes, and choice selections.
-The plugin registry subsystem manages plugin installation, dependency resolution, and runtime deregistration.
-Plugins can implement custom game rules, milestone detectors, and narrative mechanics through this bridge.
+---
 
-### Module Packaging and Serialization
+## 6. Director System, Two-Phase Loop & XML Grammar
 
-The module packaging system manages the import and export of roleplay assets.
-Individual templates serialize to human-readable text files following standard schemas.
-Assets serialize as worldfiles, universefiles, characterfiles, and lorefiles.
-The system bundles multiple related assets into compressed zip package archives.
+### 6.1 Director Modes & Spoiler Controls
 
-Module archives contain a manifest file and categorized directories for each asset type.
-When importing modules, the system inspects asset identifiers and flags potential name collisions.
-Users can choose to overwrite existing assets or cancel conflicting imports.
-The packaging system operates entirely in client memory without external server dependencies.
+* **Guidance Mode:** Steers via Stage Instructions, Chekhov's Guns (`planted -> ripe -> overdue -> fired | defused`),
+  Approach Cards (`tame | lively | wild`), Cliché Banlist, and Scene Arc pacing.
+* **Direct Control Mode:** Grants direct authority to mutate character states/thoughts, spawn `<npc>`s, cast global
+  Entities, and create or update POIs.
+* **Ask the Director:** Direct user feedback channel that immediately adjusts goals, pacing, `UserDossier`, and
+  next-turn Stage Instructions.
+* **Redaction (`redactDirector`):** Default hides unfired guns, Approach Cards, and secret instructions while revealing
+  fired guns; Zero-Spoiler mode (`hideIntent: true`) hides Director thoughts and goals as well.
 
-## Project Structure
+### 6.2 Two-Phase KV-Shared Turn Loop
 
-### Root Files and Configuration
+1. **Phase 1 (Story Pass):** Receives Zones 1, 2, and 3 plus merged Rule-Pack `logit_bias` and outputs Story XML only:
+   ```xml
+   <narration>Rain ticks against the tall glass.</narration>
+   <think who="elena" mask="composed" truth="uneasy">He noticed the ink on my cuff.</think>
+   <say who="elena" emotion="guarded">The archive closed an hour ago.</say>
+   <choice id="c1" gate="elena.trust>=30">Ask quietly about the ledger</choice>
+   <choice id="c2" gate="player.renown - elena.rank >= 2">Invoke council authority</choice>
+   ```
+2. **Phase 2 (KV-Shared Director & Extraction Pass):** Appends the Phase 1 output plus a temporary
+   `[DIRECTOR & STATE EXTRACTION PASS]` suffix onto the exact Phase 1 token sequence for near-zero prefill cost on
+   `llama.cpp`. Outputs Director XML:
+   ```xml
+   <scene location="Archive Hall" poi="archive_hall" present="elena" />
+   <time advance="20m" />
+   <poi op="add|update" id="vault_stairs" connected="archive_hall" state="locked" summary="Narrow stone steps behind the stacks." />
+   <state target="world|player|elena" key="tension" op="add">8</state>
+   <relation from="elena" to="player" trust="+5" affection="+2" tension="-3" role="cautious ally" impression="Patient listener" stance="Speaks candidly when alone" learned="Notices ink stains">He is genuinely trying to help.</relation>
+   <emotion who="elena" op="set">guarded</emotion>
+   <override who="elena" field="personaMask">Drops her brisk tone when tea is poured.</override>
+   <psych_shift who="elena">Realizes the player notices small inconsistencies.</psych_shift>
+   <core_memory who="elena">The quiet standoff beside the rain-lit desk.</core_memory>
+   <discovery who="elena" slot="tell">Turns her signet ring inward whenever she holds back a name.</discovery>
+   <npc op="spawn" id="porter" name="Old Bram" />
+   <event pinned="true" witnesses="elena,player" rumor="Elena claims the archive stayed empty.">Noticed fresh ink on Elena's cuff.</event>
+   <quest id="q1" op="add|complete|fail" title="Trace the Missing Ledger" />
+   <pacing stage="deepen" resonance="+10" rush="false" />
+   <hook op="add|resolve" id="h1">Fresh ledger ink stains Elena's left cuff.</hook>
+   <thought>Hold the vault reveal; let Elena test the player's patience first.</thought>
+   <interpret request="req_id">User wants slow investigative banter.</interpret>
+   <user_note op="add" category="preference|refusal|steering|pacing">Enjoys observational dialogue beats.</user_note>
+   <goal op="add|update|achieve|abandon" id="g1" title="Crack Elena's public mask" progress="45" />
+   <gun op="plant|plan|fire|defuse" id="footsteps" text="Night watch lantern sweep" min="2" max="4" />
+   <ban_phrase>let out a breath she didn't know she was holding</ban_phrase>
+   <instruction>Keep Elena at Mask Layer 1. Have her offer tea to stall rather than answering directly.</instruction>
+   ```
 
-The project root contains configuration files, dependency definitions, and development scripts.
-`package.json` defines project dependencies, npm scripts, and metadata.
-`pnpm-lock.yaml` locks precise dependency versions for repeatable package installations.
-`tsconfig.json`, `tsconfig.app.json`, and `tsconfig.node.json` configure TypeScript compiler rules.
+The lenient XML parser never drops narrative text on malformed tags, filters incomplete or hidden tags during live SSE
+streaming (`reflow`), and splits turns into typed `narration`, `speech`, `thought`, and `choices` blocks.
 
-`vite.config.ts` configures the Vite build tool and local development server.
-`eslint.config.js` specifies code formatting and static analysis rules.
-`index.html` serves as the single-page application host document.
+---
 
-### Documentation and Scripts
+## 7. 65K KV-Cache Prompt Topology, LLM Client & Authoring Tools
 
-The repository maintains technical references and utility scripts.
-`README.md` provides an architectural overview and container lifecycle metaphors.
-`docs/APP.md` specifies application requirements, data schemas, and system capabilities.
-`scripts/verify_ste.py` validates text against Simplified Technical English rules.
+### 7.1 Three-Zone Cache-First Prompt Topology
 
-### Source Code Layout
+1. **Zone 1 — Immutable Prefix (Top | 0% Churn):** System rules (including `<input from="user|ooc|app">` provenance
+   rules), World setting, permanent `always: true` Lore, base Character Triads and Idiolects, and compacted Chapter
+   summaries. Zero dynamic values may enter Zone 1.
+2. **Zone 2 — Append-Only History (Middle | 0% Churn until Compaction):** Chronological `<input from="user|ooc|app">`
+   and Assistant messages. Never mutated turn-by-turn.
+3. **Zone 3 — Dynamic State Tail (Depth 0 / Bottom | ~800–1,600 Tokens):** World time and part-of-day cues, active POI
+   plus adjacent 1-line summaries, budget-capped scoped Lore, World and Player states, present Cast and Session NPC
+   Relationship Dossiers (toward player and each other), Mask Layers, unlocked discoveries, mood-matched dialogue
+   examples, active single-bracket Rule-Packs, epistemic witness and rumor warnings, Scene Arc stage + Emotional
+   Inertia + active Scene Hooks + Payoff Priming callbacks, Author's Note, Director Stage Instructions, and Cliché
+   Banlist.
 
-Application source code resides in the `src` directory.
-`src/main.tsx` initializes the React application root and mounts the primary component.
-`src/App.tsx` coordinates top-level tab navigation, assistant context, and view routing.
-`src/App.module.css` and `src/index.css` define application layout styles and base themes.
-`src/assets/prompts/` contains default system prompt templates.
+### 7.2 Immutable Default Prompts, Scoped Settings, Pre-Game Phases & Authoring
 
-### User Interface Components
+* **Seven Hardcoded Prompt Profiles + Custom Addenda:** `session`, `director`, `direction`, `prep`, `green_room`,
+  `wizard`, and `lucky`. Default prompts (including full Story and Director XML tag documentation) are hardcoded and
+  read-only; user edits persist strictly as per-scope custom addenda appended after the default prompt.
+* **Pre-Game Studio (Before Turn 1):** Newly created sessions begin in `pregame` phase until the player enters their
+  first message or clicks `Enter Roleplay`:
+    * **Direction Phase (`direction`):** Out-of-character planning chat with the Director Entity to set tone, goals,
+      Chekhov's guns, hooks, and pacing preferences remembered across active play.
+    * **Baked Feeling Lucky (`lucky`):** Modifies (`tweak`), twists (`surprise`), or rewrites (`rewrite`) a baked
+      session's opening scene non-destructively before entering play.
+    * **Preparation Phase (`prep`):** Pre-generates 1 to 16 atmospheric prologue messages chained cleanly forward with
+      alternating app/assistant turns (strictly excluding player dialogue, thoughts, and actions) to establish mood
+      after Direction.
+    * **Session Branching & Copying (`cloneSessionAsBranch`):** Copies any session into a brand-new independent session
+      (`copy_history`) or starts a clean `pregame` branch with a new manual or LLM-drafted baked opening prompt
+      (`new_baked_prompt`) while optionally carrying over states, NPCs, POIs, and Relationship Dossiers.
+    * **In-Place Message Editing:** Supports editing both assistant (`Story` / `Prologue`) and user/OOC turns in place
+      without forced regeneration (`Save Edit` / `Save Only`), as well as branching `Save & Resend` on user messages.
+* **Scoped LLM Settings:** Inherit from `default` (`http://localhost:9931`, `model: "any"`) across all seven scopes
+  (`sampling`, `thinking`, and dynamic `logit_bias`).
+* **Schema-Aware Asset Wizard (`src/engine/wizard.ts`):** Injects Sloppy Pub v3 architecture context and the exact
+  field-by-field TOML schema for the active asset kind (`world`, `character`, `entity`, `lore`, `rulepack`), formats
+  prose fields as multiline `"""..."""` TOML blocks for clean line diffs (`replace_lines`, `insert_lines`,
+  `delete_lines`, `replace_asset`), and validates proposals via TOML parsing.
+* **Feeling Lucky (`src/engine/lucky.ts`):** Supports both Quick Load prompt creation and Baked Session opening
+  modifications, saving history under `sp:v3:lucky:history:`.
 
-User interface components reside in `src/components/`.
-`src/components/layouts/` contains header navigation bars and chat input components.
-`src/components/common/` contains reusable buttons, badges, modals, tab groups, and empty states.
-`src/components/messages/` contains chat bubbles, action bars, choice selectors, and reasoning cards.
-`src/components/views/` contains view controllers for each primary application section.
+---
 
-`src/components/views/ChatView.tsx` renders the conversation workspace and message history.
-`src/components/views/WorldManagerView.tsx` and `src/components/views/world-manager/` provide world template forms and subcomponents.
-`src/components/views/UniverseManagerView.tsx` and `src/components/views/universe-manager/` provide universe template management tools.
-`src/components/views/CharacterManagerView.tsx` and `src/components/views/character-manager/` provide character profile editors and trait builders.
-`src/components/views/LoreManagerView.tsx` and `src/components/views/lore-manager/` provide lore book management and entry lists.
-`src/components/views/InstanceManagerView.tsx` and `src/components/views/instance-manager/` provide session listings and creation wizards.
-`src/components/views/WorldInfoDrawer.tsx` and `src/components/views/world-info-drawer/` provide collapsible world info, event logs, chapters, full world prompt, active lore, and live state drawers.
-`src/components/views/settings/` provides prompt pipeline reordering and configuration panels.
-`src/components/views/assistant/` provides slide-over diff cards and assistance chat panels.
+## 8. Barebone Minimal UI Specification
 
-### Shared Core Modules
+Sloppy Pub v3 preserves the stripped-down, text-first utility aesthetic of `chat-legacy` while unifying dark mode,
+spacing, and semantic HTML controls:
 
-Core business logic, state management, and services reside in `src/shared/`.
-`src/shared/ai/` provides model communication clients, message tree structures, XML command parsers, assistance schemas, and diff tools.
-`src/shared/world/` implements world template serialization, state stores, state tools, and session runners.
-`src/shared/universe/` implements the universe coordinator and real-time state channels.
-`src/shared/character/` implements character registries, state stores, and character prompt builders.
-`src/shared/lore/` implements lore book storage, serialization, and keyword matching algorithms.
-`src/shared/session/` implements director state tracking, chapter checkpoints, and session compaction.
-`src/shared/settings/` implements prompt registries, definitions, formatters, and persistence hooks.
-`src/shared/wizard/` implements creation wizard prompt generators and template creation tools.
-`src/shared/plugin/` implements plugin registries, lifecycle hooks, and host API bridges.
-`src/shared/toml/` implements multiline-preserving TOML serialization and formatting.
-`src/shared/io/` implements zip archive creation, module export, and collision detection.
+* **Single Centered Reading Column:** Sticky flat top navigation (`Chat`, `Sessions`, `Library`, `Settings`), natural
+  full-page scrolling without nested chat scroll traps, and a sticky flat bottom composer
+  (`minmax(16px, 1fr) minmax(300px, 960px) minmax(16px, 1fr)`).
+* **Flat Barebone Chrome:** Crisp `1px` borders, `0px` corners on buttons/inputs/choices, zero gradients, zero drop
+  shadows, zero chat bubbles, and `NanumGothicCoding` default typography with a `Mono | Sans` toggle in Settings.
+* **Signature 8px Role Side Bars:**
+    * Assistant turns: 8px left bar (`#60baff`)
+    * User IC turns: 8px right bar (`#ff60c7`)
+    * System / App turns: 8px left and right amber bar (`#ffc760`)
+    * User OOC turns: 8px right violet bar (`#a78bfa`)
+    * Interlude vignettes: 8px left emerald bar (`#34d399`)
+    * Hover state applies a 5% tint matching the bar color.
+* **Unified Light & Dark Tokens:** Full CSS variable palette supporting `System`, `Light`, and `Dark` modes with clear
+  `:focus-visible` rings, native `<dialog>` modals, and `<details>` collapsibles for `<think>` subtext, reasoning
+  streams, and spoiler guards.
+* **Diegetic In-Message Blocks:** Preserves `.m-doc`, `.m-scroll`, `.m-newspaper`, `.m-screen`, `.m-item-card`,
+  `.m-callout`, `.m-badge`, and `.m-meter` classes so in-world letters, terminals, and dossiers render cleanly inside
+  barebone turns.
+* **Uncluttered Chat Canvas:** A 1-line scene strip shows session title, world time, active POI, and Scene Arc stage
+  (`Deepen · Slow-Burn`). All rich inspectors (`Scene & POI`, `Cast` with Mask Layers and Discovery Log, `Director` with
+  Ask the Director and `UserDossier`, `Rule-Packs`, and `Prompt & Chapters`) live inside one tabbed slide-over drawer.
+
+---
+
+## 9. Storage Schema & Portable IO
+
+All persistent records store asynchronously in IndexedDB under `sp:v3:` keys:
+
+* `sp:v3:asset:<world|character|lore|preset>:<id>`
+* `sp:v3:rulepack:<id>`
+* `sp:v3:entity:<id>`
+* `sp:v3:dossier:user`
+* `sp:v3:session:<id>:{meta|baked|tree|runtime|chapters}`
+* `sp:v3:settings:<name>` and `sp:v3:profile:<name>`
+* `sp:v3:lucky:history:<id>`
+
+Every asset and Rule-Pack round-trips cleanly via TOML (`exportAssetToml` / `importAssetToml`) and `.zip` packs
+(`manifest.toml`) with `overwrite`, `skip`, and `rename` collision policies. Any session branch or chapter archive
+exports to clean Markdown with optional exclusion of `ooc` and `app` nodes.

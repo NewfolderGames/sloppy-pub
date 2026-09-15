@@ -1,0 +1,49 @@
+.container {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 0 16px;
+    border-left: 8px solid transparent;
+    border-right: 8px solid transparent;
+}
+
+.askBar {
+    display: flex;
+    gap: 6px;
+}
+
+.askInput {
+    flex: 1;
+}
+
+.inputWrap {
+    width: 100%;
+}
+
+.textarea {
+    display: block;
+    width: 100%;
+    resize: vertical;
+    padding: 12px 14px;
+    line-height: 1.55;
+}
+
+.actionRow {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.group > button {
+    padding: 4px 10px;
+    font-size: 12px;
+    min-height: 30px;
+}

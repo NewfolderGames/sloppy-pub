@@ -1,0 +1,86 @@
+/* Preserved diegetic in-message formatting blocks from chat-legacy */
+
+.m-doc,
+.m-scroll {
+    background-color: var(--m-doc-bg);
+    color: var(--m-doc-text);
+    border: 1px solid var(--m-doc-border);
+    padding: 14px 18px;
+    margin: 10px 0;
+    font-family: Georgia, "Times New Roman", serif;
+    line-height: 1.6;
+}
+
+.m-scroll {
+    border-top-width: 3px;
+    border-bottom-width: 3px;
+}
+
+.m-doc-title {
+    font-size: 1.15rem;
+    font-weight: bold;
+    color: var(--m-doc-title);
+    text-align: center;
+    margin: 0 0 10px;
+    border-bottom: 1px dashed var(--m-doc-border);
+    padding-bottom: 6px;
+}
+
+.m-newspaper {
+    background-color: var(--m-news-bg);
+    color: var(--m-news-text);
+    border: 2px solid var(--m-news-border);
+    padding: 14px;
+    margin: 10px 0;
+    font-family: Georgia, "Times New Roman", serif;
+}
+
+.m-screen {
+    background-color: var(--m-screen-bg);
+    color: var(--m-screen-text);
+    border: 1px solid var(--m-screen-border);
+    padding: 12px;
+    margin: 10px 0;
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+}
+
+.m-screen-header {
+    background-color: var(--m-screen-header-bg);
+    padding: 4px 8px;
+    margin: -12px -12px 8px;
+    border-bottom: 1px solid var(--m-screen-border);
+    font-weight: bold;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+}
+
+.m-item-card {
+    background-color: var(--bg-subtle);
+    border: 1px solid var(--border);
+    padding: 12px;
+    margin: 10px 0;
+}
+
+.m-callout {
+    padding: 8px 12px;
+    margin: 8px 0;
+    border-left: 4px solid var(--m-callout-border);
+    background-color: var(--m-callout-bg);
+    color: var(--m-callout-text);
+}
+
+.m-badge {
+    display: inline-block;
+    padding: 1px 6px;
+    font-size: 0.75rem;
+    border: 1px solid var(--border);
+    background-color: var(--bg-subtle);
+}
+
+.m-divider {
+    height: 1px;
+    background-color: var(--border-subtle);
+    border: none;
+    margin: 10px 0;
+}

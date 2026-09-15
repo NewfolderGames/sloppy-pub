@@ -1,0 +1,243 @@
+.container {
+    padding: 8px 16px;
+    border-left: 8px solid transparent;
+    border-right: 8px solid transparent;
+    transition: background-color 0.12s ease;
+}
+
+.container + .container {
+    margin-top: 14px;
+}
+
+.container[data-bar="assistant"] {
+    border-left-color: var(--bar-assistant);
+}
+
+.container[data-bar="assistant"]:hover {
+    background-color: var(--bar-assistant-tint);
+}
+
+.container[data-bar="user"] {
+    border-right-color: var(--bar-user);
+}
+
+.container[data-bar="user"]:hover {
+    background-color: var(--bar-user-tint);
+}
+
+.container[data-bar="ooc"] {
+    border-right-color: var(--bar-ooc);
+}
+
+.container[data-bar="ooc"]:hover {
+    background-color: var(--bar-ooc-tint);
+}
+
+.container[data-bar="app"] {
+    border-left-color: var(--bar-app);
+    border-right-color: var(--bar-app);
+}
+
+.container[data-bar="app"]:hover {
+    background-color: var(--bar-app-tint);
+}
+
+.container[data-bar="interlude"] {
+    border-left-color: var(--bar-interlude);
+}
+
+.container[data-bar="interlude"]:hover {
+    background-color: var(--bar-interlude-tint);
+}
+
+.headerRow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+    font-size: 11px;
+    color: var(--fg-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.senderTag {
+    font-weight: 700;
+}
+
+.partialBadge {
+    border: 1px solid var(--danger);
+    color: var(--danger);
+    padding: 0 5px;
+}
+
+.metaTag {
+    border: 1px solid var(--border);
+    padding: 0 5px;
+}
+
+.blocks {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.narration :global(p) {
+    margin: 0 0 8px;
+}
+
+.narration :global(p:last-child) {
+    margin-bottom: 0;
+}
+
+.speech {
+    padding-left: 10px;
+    border-left: 2px solid var(--border);
+}
+
+.speechHeader {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-bottom: 2px;
+}
+
+.emotionTag {
+    font-size: 12px;
+    color: var(--fg-muted);
+}
+
+.speechBody :global(p) {
+    margin: 0;
+}
+
+.userBody {
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.collapsible {
+    border: 1px solid var(--border-subtle);
+    background-color: var(--bg-subtle);
+    padding: 4px 10px;
+    margin: 4px 0;
+    font-size: 12px;
+}
+
+.collapsible summary {
+    cursor: pointer;
+    color: var(--fg-muted);
+    font-weight: 600;
+}
+
+.thoughtBody {
+    margin: 6px 0 2px;
+    font-style: italic;
+}
+
+.reasoningPre {
+    margin: 6px 0 2px;
+    white-space: pre-wrap;
+    font-size: 11px;
+    color: var(--fg-muted);
+}
+
+.choices {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.choiceBtn {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+    width: 100%;
+    padding: 8px 12px;
+}
+
+.lockReason {
+    font-size: 11px;
+    color: var(--fg-muted);
+    font-style: italic;
+}
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 8px;
+}
+
+.chip {
+    font-size: 11px;
+    padding: 1px 6px;
+    border: 1px solid var(--border);
+    background-color: var(--bg-subtle);
+    color: var(--fg-muted);
+}
+
+.chip[data-kind="discovery"],
+.chip[data-kind="mask"] {
+    border-color: var(--ok);
+    color: var(--ok);
+}
+
+.chip[data-kind="pacing"] {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.actionBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border-subtle);
+}
+
+.pager {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.pagerCount {
+    font-size: 11px;
+    color: var(--fg-muted);
+}
+
+.actionsRight {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.smallBtn {
+    padding: 2px 8px;
+    font-size: 11px;
+    background-color: transparent;
+}
+
+.editBox {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.editArea {
+    width: 100%;
+    resize: vertical;
+}
+
+.editActions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+}

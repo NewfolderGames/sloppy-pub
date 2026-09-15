@@ -28,10 +28,16 @@ export default defineConfig([
 			globals: globals.browser,
 		},
 		rules: {
-			"@stylistic/no-trailing-spaces": "off",
 			"@stylistic/padded-blocks": "off",
-			"@stylistic/spaced-comment": "off",
+			"@stylistic/brace-style": "off",
 			"@typescript-eslint/no-explicit-any": "off",
+			"@typescript-eslint/no-unused-vars": [
+				"error",
+				{
+					argsIgnorePattern: "^_",
+					varsIgnorePattern: "^_",
+				},
+			],
 		},
 	},
 ]);

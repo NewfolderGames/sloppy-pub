@@ -1,0 +1,77 @@
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+}
+
+.field > input,
+.field > textarea {
+    width: 100%;
+    min-width: 0;
+}
+
+.row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.flexInput {
+    flex: 1;
+    min-width: 180px;
+}
+
+.checkRow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.collapsible {
+    border: 1px solid var(--border-subtle);
+    padding: 8px 10px;
+    background-color: var(--bg-subtle);
+    font-size: 12px;
+}
+
+.collapsible summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.collapsibleBody {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.hint {
+    margin: 0;
+    font-size: 12px;
+    color: var(--fg-muted);
+}
+
+.error {
+    margin: 0;
+    font-size: 12px;
+    color: var(--danger);
+}
+
+.actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border-subtle);
+}

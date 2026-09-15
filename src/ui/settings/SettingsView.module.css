@@ -1,0 +1,88 @@
+.view {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.notice {
+    padding: 6px 10px;
+    border: 1px solid var(--ok);
+    background-color: var(--ok-subtle);
+    color: var(--ok);
+    font-size: 12px;
+}
+
+.panel {
+    border: 1px solid var(--border);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.panel h2 {
+    margin: 0;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+}
+
+.checkGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.checkRow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.tabRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.readonlyBox {
+    border: 1px solid var(--border);
+    background-color: var(--bg-subtle);
+    padding: 8px 10px;
+    font-size: 12px;
+}
+
+.readonlyBox summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--fg-muted);
+}
+
+.defaultPre {
+    margin: 8px 0 0;
+    padding: 8px;
+    background-color: var(--bg);
+    border: 1px solid var(--border-subtle);
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: 11px;
+    line-height: 1.5;
+    max-height: 280px;
+    overflow-y: auto;
+    user-select: text;
+}

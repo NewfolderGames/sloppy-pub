@@ -1,0 +1,133 @@
+/* Sloppy Pub v3 — Barebone Design Tokens (chat-legacy heritage + unified light/dark) */
+
+:root {
+    color-scheme: light dark;
+
+    --font-mono: "NanumGothicCoding", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-active: var(--font-mono);
+
+    /* Light palette (crisp, zero-shadow barebone paper) */
+    --bg: #ffffff;
+    --bg-subtle: #f5f5f5;
+    --bg-hover: #eaeaea;
+    --bg-input: #f2f2f2;
+    --bg-active: #222222;
+    --fg: #222222;
+    --fg-muted: #666666;
+    --fg-inverted: #ffffff;
+    --border: #cccccc;
+    --border-subtle: #e5e5e5;
+    --border-strong: #333333;
+    --accent: #2563eb;
+    --accent-subtle: rgba(37, 99, 235, 0.08);
+    --danger: #dc2626;
+    --danger-subtle: rgba(220, 38, 38, 0.08);
+    --ok: #15803d;
+    --ok-subtle: rgba(21, 128, 61, 0.09);
+
+    /* Signature 8px role edge bars from chat-legacy */
+    --bar-assistant: rgb(96 186 255);
+    --bar-assistant-tint: rgb(96 186 255 / 0.06);
+    --bar-user: rgb(255 96 199);
+    --bar-user-tint: rgb(255 96 199 / 0.06);
+    --bar-ooc: rgb(167 139 250);
+    --bar-ooc-tint: rgb(167 139 250 / 0.07);
+    --bar-app: rgb(255 199 96);
+    --bar-app-tint: rgb(255 199 96 / 0.07);
+    --bar-interlude: rgb(52 211 153);
+    --bar-interlude-tint: rgb(52 211 153 / 0.07);
+
+    /* Diegetic tokens */
+    --m-doc-bg: #fcfaf2;
+    --m-doc-border: #d8cfbc;
+    --m-doc-text: #3a3226;
+    --m-doc-title: #231d15;
+    --m-news-bg: #f7f6f2;
+    --m-news-border: #2c2c2c;
+    --m-news-text: #222222;
+    --m-screen-bg: #141c16;
+    --m-screen-border: #285437;
+    --m-screen-text: #86efac;
+    --m-screen-header-bg: #0d1510;
+    --m-callout-bg: #f8fafc;
+    --m-callout-border: #94a3b8;
+    --m-callout-text: #334155;
+}
+
+[data-font="sans"] {
+    --font-active: var(--font-sans);
+}
+
+[data-font="mono"] {
+    --font-active: var(--font-mono);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --bg: #141414;
+        --bg-subtle: #1d1d1d;
+        --bg-hover: #292929;
+        --bg-input: #1b1b1b;
+        --bg-active: #e6e6e6;
+        --fg: #e4e4e4;
+        --fg-muted: #9a9a9a;
+        --fg-inverted: #141414;
+        --border: #383838;
+        --border-subtle: #272727;
+        --border-strong: #c8c8c8;
+        --accent: #60a5fa;
+        --accent-subtle: rgba(96, 165, 250, 0.14);
+        --danger: #f87171;
+        --danger-subtle: rgba(248, 113, 113, 0.14);
+        --ok: #4ade80;
+        --ok-subtle: rgba(74, 222, 128, 0.14);
+
+        --m-doc-bg: #231f1a;
+        --m-doc-border: #4a4136;
+        --m-doc-text: #ded6cb;
+        --m-doc-title: #f7f1e6;
+        --m-news-bg: #1c1e22;
+        --m-news-border: #646a76;
+        --m-news-text: #dedede;
+        --m-callout-bg: #1a202c;
+        --m-callout-border: #64748b;
+        --m-callout-text: #cbd5e1;
+    }
+}
+
+[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #141414;
+    --bg-subtle: #1d1d1d;
+    --bg-hover: #292929;
+    --bg-input: #1b1b1b;
+    --bg-active: #e6e6e6;
+    --fg: #e4e4e4;
+    --fg-muted: #9a9a9a;
+    --fg-inverted: #141414;
+    --border: #383838;
+    --border-subtle: #272727;
+    --border-strong: #c8c8c8;
+    --accent: #60a5fa;
+    --accent-subtle: rgba(96, 165, 250, 0.14);
+    --danger: #f87171;
+    --danger-subtle: rgba(248, 113, 113, 0.14);
+    --ok: #4ade80;
+    --ok-subtle: rgba(74, 222, 128, 0.14);
+
+    --m-doc-bg: #231f1a;
+    --m-doc-border: #4a4136;
+    --m-doc-text: #ded6cb;
+    --m-doc-title: #f7f1e6;
+    --m-news-bg: #1c1e22;
+    --m-news-border: #646a76;
+    --m-news-text: #dedede;
+    --m-callout-bg: #1a202c;
+    --m-callout-border: #64748b;
+    --m-callout-text: #cbd5e1;
+}
+
+[data-theme="light"] {
+    color-scheme: light;
+}
